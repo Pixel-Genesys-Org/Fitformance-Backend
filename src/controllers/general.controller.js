@@ -31,7 +31,8 @@ export const getDashboard = async (req, res, next) => {
 export const getContent = async (req, res, next) => {
     try {
 
-        const base_url = `${req.protocol}s://${req.get('host')}/uploads`
+        // Always https so WebViews get a valid absolute URL (avoids httpss:// when req.protocol is already https)
+        const base_url = `https://${req.get('host')}/uploads`
 
         const files = {
             about_us: 'about-us.html',
