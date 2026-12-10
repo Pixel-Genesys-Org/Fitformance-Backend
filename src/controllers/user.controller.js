@@ -285,7 +285,7 @@ export const updateProfile = async (req, res, next) => {
     try {
 
         const { decoded, body, file } = req
-        const { name, username, gender, country_code, dialing_code, phone } = body
+        const { name, username, gender, country_code, dialing_code, phone, injury, age } = body
 
         let user = await User.findById(decoded.id)
 
@@ -303,9 +303,11 @@ export const updateProfile = async (req, res, next) => {
         if (country_code) updated_fields.country_code = country_code
         if (dialing_code) updated_fields.dialing_code = dialing_code
         if (phone) updated_fields.phone = phone
+        if (injury != null) updated_fields.injury = injury
+        if (age !== undefined && age !== null && age !== '') updated_fields.age = age
 
-        if (file && file.path) {
-            if (user?.image) removeFiles(user?.image)
+        if (file?.path) {
+            if (user?.image && user.image !== file.path) removeFiles(user.image)
             updated_fields.image = file.path
         }
 
