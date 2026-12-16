@@ -245,7 +245,7 @@ export const forgetPassword = async (req, res, next) => {
                 name: user.name,
                 verification_code: otp,
                 app_name: "Fitformance",
-                logo_url: "https://fitformance.projectstagingzone.com/uploads/logo.png"
+                logo_url: "https://api.postrehabtraining.com/uploads/logo.png"
             }
         })
 
