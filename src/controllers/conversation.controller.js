@@ -1,3 +1,4 @@
+import mongoose from "mongoose"
 import logger from "../config/logger.js"
 import Conversation from "../models/conversation.model.js"
 import Message from "../models//message.model.js"
@@ -62,9 +63,32 @@ export const getConversations = async (req, res, next) => {
             })
             .sort({ updatedAt: -1 })
 
+        const userId = new mongoose.Types.ObjectId(decoded.id)
+        const unreadCounts = conversations.length
+            ? await Message.aggregate([
+                {
+                    $match: {
+                        conversation: { $in: conversations.map(item => item._id) },
+                        read_by: { $nin: [userId] },
+                    },
+                },
+                {
+                    $group: {
+                        _id: "$conversation",
+                        count: { $sum: 1 },
+                    },
+                },
+            ])
+            : []
+
+        const unreadByConversation = Object.fromEntries(
+            unreadCounts.map(item => [item._id.toString(), item.count])
+        )
+
         conversations = conversations.map(item => ({
             ...item.toObject(),
-            participants: item.participants.filter(item => item._id.toString() !== decoded.id)
+            participants: item.participants.filter(item => item._id.toString() !== decoded.id),
+            unread_count: unreadByConversation[item._id.toString()] || 0,
         }))
 
         logger.info(`Conversations fetched | User: ${decoded.id}`)
@@ -99,6 +123,13 @@ export const getConversationById = async (req, res, next) => {
                 message: "Conversation not found."
             })
         }
+
+        const userId = new mongoose.Types.ObjectId(decoded.id)
+
+        await Message.updateMany(
+            { conversation: id, read_by: { $nin: [userId] } },
+            { $addToSet: { read_by: userId } }
+        )
 
         const messages = await Message.find({ conversation: id }).populate("sender", "_id name image").sort({ createdAt: 1 })
 
